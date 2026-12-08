@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -21,6 +20,7 @@ main{max-width:1100px;margin:auto;padding:22px}
 .toolbar{justify-content:space-between;margin-bottom:18px}
 button{background:white;border:1px solid var(--line);border-radius:10px;padding:10px 15px;color:var(--text)}
 button:hover{border-color:var(--teal)}
+button:disabled{cursor:default}
 button.active,.primary{background:#087b73;color:white;border-color:#087b73}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .card,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}
@@ -36,21 +36,18 @@ button.active,.primary{background:#087b73;color:white;border-color:#087b73}
 .lesson.show{display:block}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#122f46;color:#edf9fa;padding:18px;border-radius:12px;font:14px/1.65 ui-monospace,Consolas,monospace}
 .source{background:#eef5f7;color:#294354}
+button:focus-visible,textarea:focus-visible{outline:3px solid #102b46;outline-offset:3px}
+#notice:not(:empty){margin:0 0 12px;padding:10px 14px;background:#e8f6f4;border-radius:8px}
 textarea{width:100%;min-height:145px;border:1px solid var(--line);border-radius:10px;padding:12px}
-.schedule{width:100%;border-collapse:collapse}
-.schedule td{padding:9px;border-bottom:1px solid var(--line);vertical-align:top}
-.schedule td:first-child{width:85px;font-weight:bold;color:#087b73}
 .option{display:block;width:100%;text-align:left;margin:7px 0}
 .option.selected{border:2px solid var(--teal)}
 .correct{color:#087b73}
 .wrong{color:#b65b33}
 .progress{height:9px;background:#dbe6ea;border-radius:20px;overflow:hidden}
 .progress span{display:block;height:100%;background:var(--teal);width:0}
-.teacher-only{display:none}
-.teacher .teacher-only{display:block}
 .notice{border-left:4px solid var(--teal);padding:12px;background:#e8f6f4;border-radius:5px}
 footer{text-align:center;padding:25px;color:#60758a;font-size:13px}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.card,.panel{padding:16px}header{padding:26px 20px}}
+@media(max-width:650px){main{padding:14px}.grid{grid-template-columns:1fr}.card,.panel{padding:16px}header{padding:26px 20px}}
 @media print{button,.toolbar,.tabs{display:none!important}.lesson{display:block!important}header{color:black;background:white}.panel{break-inside:avoid}}
 </style>
 </head>
@@ -63,45 +60,42 @@ footer{text-align:center;padding:25px;color:#60758a;font-size:13px}
 </header>
 
 <main>
+<div id="notice" role="status" aria-live="polite"></div>
 <div class="toolbar">
 <div class="actions">
-<button id="studentBtn" class="active" onclick="setMode('student')">Участник</button>
-<button id="teacherBtn" onclick="setMode('teacher')">Преподаватель</button>
-</div>
-<div class="actions">
 <button onclick="exportData()">Экспорт прогресса</button>
-<button onclick="document.getElementById('importFile').click()">Импорт</button>
+<button onclick="document.getElementById('importFile').click()">Импорт прогресса</button>
 <input type="file" id="importFile" accept=".json" hidden onchange="importData(event)">
 </div>
 </div>
 
 <div class="panel">
-<strong>Мой прогресс: <span id="progressText">0 из 4</span></strong>
-<div class="progress" style="margin-top:10px"><span id="progressBar"></span></div>
-<p class="small muted">Результаты тестов и заметки сохраняются в браузере. Для переноса на другое устройство используй экспорт.</p>
+<strong>Тестов сдано: <span id="progressText">0 из 4</span></strong>
+<div class="progress" style="margin-top:10px" aria-hidden="true"><span id="progressBar"></span></div>
+<p class="small muted">Результаты тестов и заметки хранятся в этом браузере без учётной записи. Для переноса на другое устройство скачай файл через «Экспорт прогресса».</p>
 </div>
 
 <section id="home">
-<h2>Программа курса</h2>
+<h2 id="courseTitle" tabindex="-1">Программа курса</h2>
 <div id="cards" class="grid"></div>
 <div class="panel">
 <h3>Как пользоваться сайтом</h3>
-<p>Открой занятие, изучи темы, выполни практическую работу с учебными данными, скопируй промпт в выбранную нейросеть и пройди тест. В режиме преподавателя доступны сценарий занятия и эталонные ответы.</p>
+<p>Открой занятие, изучи темы, выполни практическую работу с учебными данными, скопируй промпт в выбранную нейросеть и пройди тест. Для зачёта нужно набрать не менее 75%. Тест можно повторить.</p>
 <p class="notice"><strong>Безопасность:</strong> не загружай служебные, персональные или конфиденциальные данные в ИИ-сервисы без разрешения организации. Все примеры курса учебные.</p>
 </div>
 </section>
 
 <section id="lesson" class="lesson">
-<button onclick="goHome()">← К программе</button>
+<button onclick="goHome(true)">← К программе</button>
 <p class="number" id="lessonNumber"></p>
-<h2 id="lessonTitle"></h2>
+<h2 id="lessonTitle" tabindex="-1"></h2>
 <p class="muted" id="lessonGoal"></p>
 <div class="tabs" id="tabs"></div>
 <div id="content"></div>
 </section>
 </main>
 
-<footer>Нейросети 2.0 · Автономная версия · Данные хранятся локально</footer>
+<footer>Нейросети 2.0 · Учебная версия · Прогресс хранится в браузере</footer>
 
 <script>
 "use strict";
@@ -158,16 +152,6 @@ prompts:[
 ["Письмо",`Перепиши письмо в трёх вариантах: официальном, нейтральном и кратком. Убери обвинения, сохрани факты, не добавляй сроки и получателей. Отдельно перечисли недостающие сведения.
 Текст: [ВСТАВЬ ПИСЬМО]`]
 ],
-schedule:[
-["0–10","Вступление, цели, типичные потери времени"],
-["10–25","Демонстрация: заметки → протокол"],
-["25–45","Практика №1: протокол и поручения"],
-["45–60","Сравнение ответов разных моделей"],
-["60–80","Деловое письмо и практика №2"],
-["80–90","Риски, правило 3П, итоги"]
-],
-script:"Начни с вопроса: «Сколько времени уходит на протоколы и письма?» Покажи сначала короткий запрос «Сделай протокол», затем подробный. Попроси участников найти отличия. Во время практики обращай внимание на неназначенных исполнителей. Заверши обсуждением: «ИИ делает черновик, ответственность за точность остаётся у нас».",
-answer:"Иванов — показатели до 18 ноября. Обновление шаблона — до 20 ноября, исполнитель не назначен. Анализ 6 возвращённых заявок из 27 — срок и исполнитель не определены. Итоговый отчёт — до 27 ноября, исполнитель не определён. Соколов предложил поле, но это не означает назначения ответственным. Следующая встреча 25 ноября.",
 quiz:[
 ["Кто отвечает за обновление шаблона заявки по заметкам?",["Соколов","Иванов","Исполнитель не назначен"],2,"В заметках не указано, кому поручено обновление."],
 ["Как проверить протокол?",["Сверить с заметками","Проверить только стиль","Довериться ИИ"],0,"Первичный источник важнее уверенного ответа модели."],
@@ -209,16 +193,6 @@ prompts:[
 ["Формулы",`Предложи формулы Excel для столбцов C=План и D=Факт, начиная со строки 2: отклонение и выполнение плана. Учти нулевой план. Объясни формулы и проверь на примере 1000 и 950.`],
 ["Записка руководителю",`По таблице подготовь короткую аналитическую записку: ключевые показатели, отклонения, риски и вопросы для уточнения. Отделяй факты от гипотез. Все числа должны быть воспроизводимы.`]
 ],
-schedule:[
-["0–10","Ошибки ИИ при работе с числами"],
-["10–25","Демонстрация анализа таблицы"],
-["25–45","Практика: отклонения и проценты"],
-["45–60","Формулы и диаграммы"],
-["60–80","Практика: аналитическая записка"],
-["80–90","Проверка расчётов и итоги"]
-],
-script:"Скажи: «Сегодня ИИ помогает анализировать, но мы не отменяем арифметику». Попроси участников вручную проверить две строки. Покажи разницу между утверждением «выполнение 90%» и предположением «причина — нехватка сотрудников».",
-answer:"Январь А: −50, 95%; январь Б: +120, 115%; февраль А: +110, 110%; февраль Б: −90, 90%; март А: −120, 90%; март Б: +95, 110%. Наибольшие отклонения по модулю: +120, −120, +110 тыс. руб.",
 quiz:[
 ["План 1000, факт 950. Выполнение плана?",["95%","105%","50%"],0,"950 / 1000 × 100 = 95%."],
 ["План 800, факт 920. Отклонение?",["−120","+120","+115"],1,"920 − 800 = +120."],
@@ -263,16 +237,6 @@ prompts:[
 Материалы: [ТЕКСТ]`],
 ["Проверка отчёта",`Проверь отчёт по исходным материалам. Найди арифметические ошибки, неподтверждённые выводы, пропущенные противоречия и рекомендации без основания. Предложи исправления.`]
 ],
-schedule:[
-["0–10","Зачем руководителю отчёт"],
-["10–25","Демонстрация: три источника"],
-["25–45","Практика: сверка фактов"],
-["45–60","Демонстрация отчёта на страницу"],
-["60–80","Практика: собственный отчёт"],
-["80–90","Взаимная проверка и итоги"]
-],
-script:"Покажи конфликт: в письме 98%, а по таблице 94%. Спроси, почему нельзя просто выбрать более приятное число. Затем предложи участникам отделить факты от объяснений причин.",
-answer:"470 / 500 × 100 = 94%. Утверждение о 98% противоречит таблице. Причины 38 возвратов не указаны. Нельзя утверждать, что основные проблемы устранены. Корректные рекомендации: проанализировать причины возвратов и оценить нагрузку.",
 quiz:[
 ["План 500, факт 470. Выполнение?",["98%","94%","90%"],1,"470 / 500 × 100 = 94%."],
 ["Источники противоречат друг другу. Что делать?",["Отметить расхождение","Взять лучший показатель","Усреднить числа"],0,"Противоречия нужно показывать и проверять."],
@@ -336,16 +300,6 @@ prompts:[
 Пример 2: [ТЕКСТ]`],
 ["План внедрения",`Помоги составить безопасный план применения этого ИИ-помощника на две недели. Укажи, какие данные можно использовать, что обязательно проверять вручную и как измерять экономию времени.`]
 ],
-schedule:[
-["0–15","Демонстрация помощника"],
-["15–30","Выбор повторяемой задачи"],
-["30–50","Создание инструкции"],
-["50–70","Тестирование на двух примерах"],
-["70–85","Мини-защита проектов"],
-["85–90","Итоги и план внедрения"]
-],
-script:"Скажи: «Сегодня мы перестаём каждый раз писать запрос с нуля». Покажи пример помощника для еженедельной сводки. Затем попроси участников придумать один повторяемый сценарий, проверить его на двух входах и объяснить, где нужен человеческий контроль.",
-answer:"Хорошая инструкция содержит роль, вход, шаги, формат, ограничения и проверку. В первом примере нужно отметить незавершённую задачу Иванова и отсутствие приложения. Во втором — запросить конкретные показатели, сроки и причины задержки. Оценка проекта: полезность 30 баллов, качество 30, контроль 25, повторяемость 15.",
 quiz:[
 ["Что делает помощника повторяемым?",["Длинное название","Чёткие вход, шаги и формат","Случайные ответы"],1,"Определённый процесс можно использовать многократно."],
 ["Сколько примеров нужно проверить на занятии?",["Один","Ни одного","Два"],2,"Два разных входа позволяют заметить слабые места."],
@@ -356,34 +310,45 @@ quiz:[
 ];
 
 const STORAGE_KEY="neuroseti2_course_v1";
-const initial=()=>({
-mode:"student",
-completed:[false,false,false,false],
-answers:{},
-notes:{}
-});
-
-let state=initial();
-try{
-const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
-if(saved && typeof saved==="object"){
-state={
-...initial(),
-...saved,
-completed:Array.isArray(saved.completed)?
-[0,1,2,3].map(i=>saved.completed[i]===true):
-initial().completed
+const PASS_RATE=.75;
+const NOTE_LIMIT=12000;
+const isRecord=x=>x!==null && typeof x==="object" && !Array.isArray(x);
+const values=(value,i)=>Object.fromEntries(COURSE[i].quiz.flatMap((q,j)=>{
+ const a=value?.[j];
+ return Number.isInteger(a)&&a>=0&&a<q[1].length?[[j,a]]:[];
+}));
+const grade=(i,answers)=>{
+ const quiz=COURSE[i].quiz;
+ return {total:quiz.length,score:quiz.reduce((n,q,j)=>n+Number(answers[j]===q[2]),0),
+ complete:quiz.every((_,j)=>Object.hasOwn(answers,j))};
 };
+const passed=(i,answers)=>{const r=grade(i,answers||{});return r.complete&&r.score>=Math.ceil(r.total*PASS_RATE);};
+function normalize(raw){
+ const s={schema:2,visited:{},answers:{},submitted:{},best:{},notes:{}};
+ for(const [i] of COURSE.entries()){
+  const current=values(raw?.answers?.[i],i);
+  if(Object.keys(current).length) s.answers[i]=current;
+  if(raw?.visited?.[i]===true||raw?.completed?.[i]===true) s.visited[i]=true;
+  if(typeof raw?.notes?.[i]==="string") s.notes[i]=raw.notes[i].slice(0,NOTE_LIMIT);
+  for(const field of ["submitted","best"]){
+   const candidate=raw?.schema===2?values(raw[field]?.[i],i):raw?.completed?.[i]===true?current:{};
+   if(grade(i,candidate).complete) s[field][i]=candidate;
+  }
+ }
+ return s;
 }
-}catch(e){}
+let state=normalize(null);
+try{state=normalize(JSON.parse(localStorage.getItem(STORAGE_KEY)||"null"));}
+catch(e){document.getElementById("notice").textContent="Не удалось прочитать сохранённый прогресс.";}
 
 let current=-1;
 let tab="learn";
-
+function notify(message){document.getElementById("notice").textContent=message;}
 function save(){
-try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
-catch(e){console.warn("Сохранение недоступно",e)}
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));return true;}
+ catch(e){notify("Браузер не сохранил данные. До закрытия страницы сделай экспорт прогресса.");return false;}
 }
+
 
 function esc(s){
 return String(s).replace(/[&<>"']/g,c=>({
@@ -392,24 +357,13 @@ return String(s).replace(/[&<>"']/g,c=>({
 }[c]));
 }
 
-function setMode(mode){
-state.mode=mode;
-save();
-document.body.classList.toggle("teacher",mode==="teacher");
-document.getElementById("studentBtn").classList.toggle("active",mode==="student");
-document.getElementById("teacherBtn").classList.toggle("active",mode==="teacher");
-if(mode==="student"&&tab==="teacher")tab="learn";
-if(current>=0)render();
-}
-window.setMode=setMode;
-
 function updateProgress(){
-const count=state.completed.filter(Boolean).length;
-document.getElementById("progressText").textContent=count+" из 4";
-document.getElementById("progressBar").style.width=(count*25)+"%";
+const count=COURSE.filter((_,i)=>passed(i,state.best[i])).length;
+document.getElementById("progressText").textContent=count+" из "+COURSE.length;
+document.getElementById("progressBar").style.width=(count*100/COURSE.length)+"%";
 }
 
-function goHome(){
+function goHome(focus=false){
 current=-1;
 document.getElementById("home").style.display="block";
 document.getElementById("lesson").classList.remove("show");
@@ -419,14 +373,18 @@ cards.innerHTML=COURSE.map((l,i)=>`
 <div class="number">ЗАНЯТИЕ 0${i+1}</div>
 <h3>${esc(l.title)}</h3>
 <p class="muted">${esc(l.subtitle)}</p>
-<div class="small">${state.completed[i]?"✓ Пройдено":"◷ 90 минут"}</div>
+<div class="small">${passed(i,state.best[i])?"✓ Тест сдан":state.visited[i]?"Начато · 90 минут":"◷ 90 минут"}</div>
 </button>`).join("");
 updateProgress();
+if(focus)document.getElementById("courseTitle")?.focus();
 }
 window.goHome=goHome;
 
 function openLesson(i){
+if(!COURSE[i])return;
 current=i;
+state.visited[i]=true;
+save();
 tab="learn";
 document.getElementById("home").style.display="none";
 document.getElementById("lesson").classList.add("show");
@@ -434,6 +392,7 @@ document.getElementById("lessonNumber").textContent="ЗАНЯТИЕ 0"+(i+1)+" �
 document.getElementById("lessonTitle").textContent=COURSE[i].title;
 document.getElementById("lessonGoal").textContent=COURSE[i].goal;
 render();
+document.getElementById("lessonTitle")?.focus();
 window.scrollTo(0,0);
 }
 window.openLesson=openLesson;
@@ -446,7 +405,7 @@ window.setTab=setTab;
 
 function copyText(text){
 if(navigator.clipboard&&window.isSecureContext){
-navigator.clipboard.writeText(text).then(()=>alert("Текст скопирован"))
+navigator.clipboard.writeText(text).then(()=>notify("Текст скопирован."))
 .catch(()=>manualCopy(text));
 }else manualCopy(text);
 }
@@ -457,10 +416,10 @@ el.value=text;
 document.body.appendChild(el);
 el.select();
 try{
-document.execCommand("copy");
-alert("Текст скопирован");
+if(!document.execCommand("copy"))throw Error("clipboard");
+notify("Текст скопирован.");
 }catch(e){
-alert("Не удалось скопировать автоматически. Выдели текст вручную.");
+notify("Не удалось скопировать автоматически. Выдели текст вручную.");
 }
 el.remove();
 }
@@ -471,37 +430,50 @@ window.copySource=function(){
 copyText(COURSE[current].source);
 };
 
-function saveNote(){
-state.notes[current]=document.getElementById("note").value;
-save();
-alert("Заметка сохранена в этом браузере");
+function saveNote(quiet=false){
+ if(current<0)return;
+ state.notes[current]=document.getElementById("note").value.slice(0,NOTE_LIMIT);
+ const ok=save();
+ if(ok&&!quiet)notify("Заметка сохранена в этом браузере.");
 }
 window.saveNote=saveNote;
 
 function choose(q,a){
-if(!state.answers[current])state.answers[current]={};
-state.answers[current][q]=a;
-save();
-render();
+ if(current<0||state.submitted[current]) return;
+ const option=COURSE[current].quiz[q]?.[1];
+ if(!Number.isInteger(a)||a<0||!option||a>=option.length)return;
+ (state.answers[current]??={})[q]=a;
+ save();
+ render();
+ document.getElementById("q"+q+"a"+a)?.focus();
 }
 window.choose=choose;
 
 function checkQuiz(){
-const l=COURSE[current];
-const ans=state.answers[current]||{};
-if(Object.keys(ans).length<l.quiz.length){
-alert("Сначала ответь на все вопросы");
-return;
-}
-let score=0;
-l.quiz.forEach((q,i)=>{if(ans[i]===q[2])score++});
-state.completed[current]=true;
-save();
-render();
-updateProgress();
-alert("Результат: "+score+" из "+l.quiz.length+". Занятие отмечено как пройденное.");
+ if(current<0||state.submitted[current])return;
+ const ans=values(state.answers[current],current);
+ const result=grade(current,ans);
+ if(!result.complete){notify("Сначала ответь на все вопросы.");return;}
+ state.submitted[current]=ans;
+ const best=state.best[current];
+ if(!best||result.score>grade(current,best).score) state.best[current]=ans;
+ if(save())notify("");
+ render();
+ updateProgress();
+ document.getElementById("quizResult")?.focus();
 }
 window.checkQuiz=checkQuiz;
+
+function retryQuiz(){
+ if(current<0)return;
+ delete state.submitted[current];
+ delete state.answers[current];
+ if(save())notify("");
+ render();
+ document.getElementById("q0a0")?.focus();
+}
+window.retryQuiz=retryQuiz;
+
 
 function render(){
 const l=COURSE[current];
@@ -511,10 +483,9 @@ const tabs=[
 ["prompts","Промпты"],
 ["quiz","Тест"]
 ];
-if(state.mode==="teacher")tabs.push(["teacher","Преподавателю"]);
 
 document.getElementById("tabs").innerHTML=tabs.map(t=>`
-<button class="${tab===t[0]?"active":""}" onclick="setTab('${t[0]}')">${t[1]}</button>
+<button class="${tab===t[0]?"active":""}" aria-pressed="${tab===t[0]}" onclick="setTab('${t[0]}')">${t[1]}</button>
 `).join("");
 
 let html="";
@@ -540,8 +511,8 @@ html=`<div class="panel">
 <div class="panel">
 <h3>Задание</h3>
 <pre class="source">${esc(l.task)}</pre>
-<h3>Мои заметки</h3>
-<textarea id="note" placeholder="Запиши свои выводы...">${esc(state.notes[current]||"")}</textarea>
+<h3><label for="note">Мои заметки</label></h3>
+<textarea id="note" maxlength="${NOTE_LIMIT}" oninput="saveNote(true)" placeholder="Запиши свои выводы...">${esc(state.notes[current]||"")}</textarea>
 <div class="actions"><button class="primary" onclick="saveNote()">Сохранить заметку</button></div>
 </div>`;
 }
@@ -557,38 +528,32 @@ html+=`<div class="panel">
 }
 
 if(tab==="quiz"){
-const ans=state.answers[current]||{};
+const submitted=state.submitted[current];
+const ans=submitted||state.answers[current]||{};
+const score=grade(current,ans);
+const best=state.best[current]?grade(current,state.best[current]).score:null;
+const threshold=Math.ceil(score.total*PASS_RATE);
 html=`<div class="panel"><h3>Проверка знаний</h3>
-<p class="muted">Выбери по одному ответу на каждый вопрос.</p>`;
+<p class="muted">Выбери по одному ответу на каждый вопрос. Для зачёта: ${threshold} из ${score.total}.</p>
+${best===null?"":`<p>Лучший результат: ${best} из ${score.total}.</p>`}
+${submitted?`<p id="quizResult" class="notice" tabindex="-1">Результат: <strong>${score.score} из ${score.total}</strong>. ${passed(current,submitted)?"Тест сдан.":"Порог не набран. Можно повторить тест."}</p>`:""}`;
 l.quiz.forEach((q,i)=>{
 html+=`<div class="panel">
 <strong>${i+1}. ${esc(q[0])}</strong>`;
 q[1].forEach((option,j)=>{
 html+=`<button class="option ${ans[i]===j?"selected":""}"
-onclick="choose(${i},${j})">${String.fromCharCode(65+j)}. ${esc(option)}</button>`;
+id="q${i}a${j}" aria-pressed="${ans[i]===j}" ${submitted?"disabled":""} onclick="choose(${i},${j})">${String.fromCharCode(65+j)}. ${esc(option)}</button>`;
 });
-if(state.completed[current]){
+if(submitted){
 html+=`<p class="${ans[i]===q[2]?"correct":"wrong"}">
 ${ans[i]===q[2]?"✓ Верно":"✗ Неверно"}.
 ${esc(q[3])}</p>`;
 }
 html+=`</div>`;
 });
-html+=`<button class="primary" onclick="checkQuiz()">Проверить ответы</button></div>`;
-}
-
-if(tab==="teacher"&&state.mode==="teacher"){
-html=`<div class="panel"><h3>Сценарий занятия</h3>
-<table class="schedule">
-${l.schedule.map(s=>`<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join("")}
-</table></div>
-<div class="panel"><h3>Подсказки ведущему</h3><p>${esc(l.script)}</p></div>
-<div class="panel"><h3>Эталонный ответ</h3><p>${esc(l.answer)}</p></div>
-<div class="panel"><h3>Очно и онлайн</h3>
-<p><strong>Очно:</strong> показывай демонстрацию на проекторе, затем предложи самостоятельную практику и обсуждение ошибок.</p>
-<p><strong>Онлайн:</strong> используй демонстрацию экрана, чат для ответов и учебные данные. Не показывай реальные служебные документы.</p>
-<p><strong>При сбое ИИ-сервиса:</strong> разбери заранее подготовленный пример ответа и предложи участникам найти ошибки.</p>
-</div>`;
+html+=submitted
+ ? '<button class="primary" onclick="retryQuiz()">Пройти ещё раз</button></div>'
+ : '<button class="primary" onclick="checkQuiz()">Проверить ответы</button></div>';
 }
 
 document.getElementById("content").innerHTML=html;
@@ -596,7 +561,7 @@ document.getElementById("content").innerHTML=html;
 
 function exportData(){
 const blob=new Blob(
-[JSON.stringify({app:"neuroseti2",version:1,data:state},null,2)],
+[JSON.stringify({app:"neuroseti2",version:2,data:state},null,2)],
 {type:"application/json"}
 );
 const url=URL.createObjectURL(blob);
@@ -611,36 +576,33 @@ setTimeout(()=>URL.revokeObjectURL(url),1000);
 window.exportData=exportData;
 
 async function importData(event){
-const file=event.target.files[0];
-if(!file)return;
-try{
-const obj=JSON.parse(await file.text());
-if(obj.app!=="neuroseti2"||!obj.data||
-!Array.isArray(obj.data.completed)||
-obj.data.completed.length!==4||
-!obj.data.completed.every(v=>typeof v==="boolean")){
-throw Error("Неверный формат файла");
-}
-state={
-...initial(),
-mode:obj.data.mode==="teacher"?"teacher":"student",
-completed:obj.data.completed,
-answers:obj.data.answers&&typeof obj.data.answers==="object"?obj.data.answers:{},
-notes:obj.data.notes&&typeof obj.data.notes==="object"?obj.data.notes:{}
-};
-save();
-setMode(state.mode);
-goHome();
-alert("Прогресс восстановлен");
-}catch(e){
-alert("Не удалось импортировать файл: "+e.message);
-}
-event.target.value="";
+ const file=event.target.files[0];
+ if(!file)return;
+ try{
+  if(file.size>500000)throw Error("файл больше 500 КБ");
+  const obj=JSON.parse(await file.text());
+  if(!isRecord(obj)||obj.app!=="neuroseti2"||![1,2].includes(obj.version)||!isRecord(obj.data)||
+    (obj.version===1&&(!Array.isArray(obj.data.completed)||obj.data.completed.length!==COURSE.length||
+      !obj.data.completed.every(x=>typeof x==="boolean")))||
+    (obj.version===2&&(obj.data.schema!==2||
+      !["visited","answers","submitted","best","notes"].every(k=>isRecord(obj.data[k]))))){
+   throw Error("неподдерживаемый формат резервной копии");
+  }
+  const next=normalize(obj.data);
+  if(Object.keys(state.visited).length||Object.keys(state.notes).length||Object.keys(state.answers).length){
+   if(!confirm("Заменить текущий прогресс и заметки данными из файла?"))return;
+  }
+  state=next;
+  const saved=save();
+  goHome();
+  if(saved)notify("Прогресс и заметки восстановлены.");
+ }catch(e){notify("Не удалось импортировать файл: "+e.message);}
+ finally{event.target.value="";}
 }
 window.importData=importData;
 
-setMode(state.mode);
 goHome();
+
 </script>
 </body>
 </html>
